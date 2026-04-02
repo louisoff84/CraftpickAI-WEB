@@ -5,7 +5,7 @@
 
 const http = require('http');
 
-const OLLAMA_HOST = process.env.OLLAMA_HOST || 'localhost';
+const OLLAMA_HOST = process.env.OLLAMA_HOST || '151.240.100.19';
 const OLLAMA_PORT = process.env.OLLAMA_PORT || 11434;
 
 /**
