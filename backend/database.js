@@ -42,10 +42,11 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY CHECK(id = 1),
-    default_model TEXT DEFAULT 'llama3',
+    default_model TEXT DEFAULT 'gemma2:2b',
     temperature REAL DEFAULT 0.7,
     max_tokens INTEGER DEFAULT 2048,
     system_prompt TEXT DEFAULT '',
+    api_key TEXT DEFAULT '',
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -90,7 +91,7 @@ const statements = {
   getSettings: db.prepare('SELECT * FROM settings WHERE id = 1'),
   updateSettings: db.prepare(`
     UPDATE settings 
-    SET default_model = ?, temperature = ?, max_tokens = ?, system_prompt = ?, updated_at = CURRENT_TIMESTAMP 
+    SET default_model = ?, temperature = ?, max_tokens = ?, system_prompt = ?, api_key = ?, updated_at = CURRENT_TIMESTAMP 
     WHERE id = 1
   `)
 };
@@ -98,7 +99,7 @@ const statements = {
 /**
  * Crée une nouvelle conversation
  */
-function createConversation(title = 'Nouvelle conversation', model = 'llama3', systemPrompt = '') {
+function createConversation(title = 'Nouvelle conversation', model = 'gemma2:2b', systemPrompt = '') {
   const result = statements.createConversation.run(title, model, systemPrompt);
   return {
     id: result.lastInsertRowid,
@@ -196,7 +197,8 @@ function updateSettings(settings) {
     settings.default_model || current.default_model,
     settings.temperature ?? current.temperature,
     settings.max_tokens || current.max_tokens,
-    settings.system_prompt !== undefined ? settings.system_prompt : current.system_prompt
+    settings.system_prompt !== undefined ? settings.system_prompt : current.system_prompt,
+    settings.api_key !== undefined ? settings.api_key : current.api_key
   );
   return result.changes > 0;
 }

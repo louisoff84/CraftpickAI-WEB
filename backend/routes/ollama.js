@@ -1,24 +1,33 @@
 /**
- * Routes API pour Ollama
+ * Routes API pour PrumaGPT
  * Gère le chat streaming et les modèles
  */
 
 const express = require('express');
 const router = express.Router();
 const { streamChat, getModels, checkModel, checkConnection } = require('../ollama');
+const db = require('../database');
 
 /**
  * GET /api/ollama/status
- * Vérifie la connexion à Ollama
+ * Vérifie la connexion à l'API PrumaGPT
  */
 router.get('/status', async (req, res) => {
   try {
-    const status = await checkConnection();
+    const settings = db.getSettings();
+    if (!settings.api_key) {
+      return res.status(400).json({
+        success: false,
+        error: 'Clé API manquante',
+        message: 'Veuillez configurer votre clé API dans les paramètres'
+      });
+    }
+    const status = await checkConnection(settings.api_key);
     res.json({ success: true, ...status });
   } catch (error) {
     res.status(503).json({ 
       success: false, 
-      error: 'Ollama non disponible',
+      error: 'API non disponible',
       message: error.message 
     });
   }
@@ -43,7 +52,7 @@ router.get('/models', async (req, res) => {
 
 /**
  * POST /api/ollama/chat
- * Chat streaming avec Ollama
+ * Chat streaming avec PrumaGPT
  */
 router.post('/chat', async (req, res) => {
   const { model, messages, temperature, maxTokens, conversationId } = req.body;
@@ -55,13 +64,13 @@ router.post('/chat', async (req, res) => {
     });
   }
 
-  // Vérifier que le modèle existe
-  const modelExists = await checkModel(model);
-  if (!modelExists) {
+  // Récupérer la clé API
+  const settings = db.getSettings();
+  if (!settings.api_key) {
     return res.status(400).json({
       success: false,
-      error: `Le modèle "${model}" n'est pas disponible`,
-      suggestion: 'Utilisez GET /api/ollama/models pour voir les modèles disponibles'
+      error: 'Clé API manquante',
+      message: 'Veuillez configurer votre clé API dans les paramètres'
     });
   }
 
@@ -81,6 +90,7 @@ router.post('/chat', async (req, res) => {
   try {
     await streamChat(
       {
+        apiKey: settings.api_key,
         model,
         messages,
         temperature,

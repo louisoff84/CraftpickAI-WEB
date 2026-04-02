@@ -23,7 +23,7 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com", "https://cdnjs.cloudflare.com"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com", "https://unpkg.com", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com", "blob:"],
-      connectSrc: ["'self'", "http://localhost:11434", "https://unpkg.com"],
+      connectSrc: ["'self'", "https://prumagpt.com"],
       imgSrc: ["'self'", "data:", "blob:"],
       fontSrc: ["'self'", "https://cdnjs.cloudflare.com", "https://unpkg.com"],
     },

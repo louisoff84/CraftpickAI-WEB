@@ -1,6 +1,6 @@
 /**
- * Ollama Chat - Application Frontend
- * Interface style ChatGPT avec streaming
+ * PrumaGPT Chat - Application Frontend
+ * Interface style ChatGPT avec API PrumaGPT
  */
 
 // État global de l'application
@@ -8,10 +8,11 @@ const AppState = {
   currentConversationId: null,
   conversations: [],
   settings: {
-    default_model: 'llama3',
+    default_model: 'gemma2:2b',
     temperature: 0.7,
     max_tokens: 2048,
-    system_prompt: ''
+    system_prompt: '',
+    api_key: ''
   },
   isGenerating: false,
   abortController: null,
@@ -32,11 +33,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function initializeApp() {
   try {
-    // Vérifier la connexion à Ollama
-    await checkOllamaConnection();
-    
-    // Charger les paramètres
+    // Charger les paramètres d'abord (pour avoir la clé API)
     await loadSettings();
+    
+    // Vérifier la connexion à l'API
+    await checkAPIConnection();
     
     // Charger les conversations
     await loadConversations();
@@ -53,19 +54,29 @@ async function initializeApp() {
 // API FUNCTIONS
 // ============================================
 
-async function checkOllamaConnection() {
+async function checkAPIConnection() {
   try {
+    // Vérifier si la clé API est configurée
+    if (!AppState.settings.api_key) {
+      console.log('Clé API non configurée');
+      return false;
+    }
+    
     const response = await fetch('/api/ollama/status');
     const data = await response.json();
     
-    if (data.success && data.models) {
-      AppState.availableModels = data.models.map(m => m.name);
-      updateModelSelect();
+    if (data.success) {
+      AppState.availableModels = [
+        'gemma2:2b', 'gemma2:9b', 'llama3.1:8b', 'llama3.2:3b',
+        'mistral:7b', 'qwen2.5:7b', 'deepseek-r1:7b', 'phi4:14b',
+        'claude-3-haiku', 'claude-3-sonnet'
+      ];
       return true;
     }
-    throw new Error('Ollama non disponible');
+    throw new Error(data.message || 'API non disponible');
   } catch (error) {
-    throw error;
+    console.error('Erreur connexion API:', error);
+    return false;
   }
 }
 
@@ -88,8 +99,15 @@ async function saveSettings() {
       default_model: document.getElementById('setting-model').value,
       temperature: parseFloat(document.getElementById('setting-temperature').value),
       max_tokens: parseInt(document.getElementById('setting-max-tokens').value),
-      system_prompt: document.getElementById('setting-system-prompt').value
+      system_prompt: document.getElementById('setting-system-prompt').value,
+      api_key: document.getElementById('setting-api-key').value.trim()
     };
+    
+    // Validation de la clé API
+    if (!settings.api_key) {
+      showNotification('Clé API requise', 'error');
+      return;
+    }
     
     const response = await fetch('/api/settings', {
       method: 'PUT',
@@ -102,6 +120,8 @@ async function saveSettings() {
       AppState.settings = settings;
       showNotification('Paramètres enregistrés', 'success');
       closeSettingsModal();
+      // Re-vérifier la connexion avec la nouvelle clé
+      await checkAPIConnection();
     }
   } catch (error) {
     showNotification('Erreur lors de la sauvegarde', 'error');
@@ -602,11 +622,18 @@ function scrollToBottom() {
 }
 
 function updateSettingsUI() {
-  document.getElementById('setting-model').value = AppState.settings.default_model;
+  document.getElementById('setting-model').value = AppState.settings.default_model || 'gemma2:2b';
   document.getElementById('setting-temperature').value = AppState.settings.temperature;
   document.getElementById('temp-value').textContent = AppState.settings.temperature;
   document.getElementById('setting-max-tokens').value = AppState.settings.max_tokens;
   document.getElementById('setting-system-prompt').value = AppState.settings.system_prompt || '';
+  
+  // Afficher la clé API (masquée si elle existe déjà)
+  const apiKeyInput = document.getElementById('setting-api-key');
+  if (AppState.settings.api_key && AppState.settings.api_key.includes('***')) {
+    apiKeyInput.placeholder = 'Clé API déjà configurée (***...)';
+    apiKeyInput.value = '';
+  }
 }
 
 function updateModelSelect() {
@@ -725,11 +752,13 @@ function setupEventListeners() {
   document.getElementById('save-settings').addEventListener('click', saveSettings);
   document.getElementById('reset-settings').addEventListener('click', () => {
     AppState.settings = {
-      default_model: 'llama3',
+      default_model: 'gemma2:2b',
       temperature: 0.7,
       max_tokens: 2048,
-      system_prompt: ''
+      system_prompt: '',
+      api_key: ''
     };
+    document.getElementById('setting-api-key').value = '';
     updateSettingsUI();
   });
   
