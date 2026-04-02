@@ -1,0 +1,25 @@
+{
+  "name": "ollama-chat",
+  "version": "1.0.0",
+  "description": "Application web de chat IA avec Ollama - Interface style ChatGPT",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js"
+  },
+  "keywords": ["ollama", "chat", "ai", "llm", "gpt"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "express-rate-limit": "^7.1.5",
+    "better-sqlite3": "^9.4.3",
+    "dompurify": "^3.0.8",
+    "jsdom": "^24.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}

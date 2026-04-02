@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ollama Chat - Interface ChatGPT</title>
+  
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Markdown renderer -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  
+  <!-- Highlight.js pour code syntax highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <!-- DOMPurify pour la sécurité XSS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gray: {
+              750: '#2d3748',
+              850: '#1a202c',
+              950: '#0d1117',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Styles personnalisés */
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #4a5568;
+      border-radius: 4px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: #718096;
+    }
+    
+    /* Animation typing */
+    @keyframes typing {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+    .typing-dot {
+      animation: typing 1.4s infinite;
+    }
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+    
+    /* Message animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .message-enter {
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    /* Code block styles */
+    pre {
+      position: relative;
+    }
+    .code-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    pre:hover .code-copy-btn {
+      opacity: 1;
+    }
+    
+    /* Markdown styles */
+    .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+      margin-top: 1.5em;
+      margin-bottom: 0.5em;
+      font-weight: 600;
+    }
+    .markdown-content h1 { font-size: 1.5em; }
+    .markdown-content h2 { font-size: 1.3em; }
+    .markdown-content h3 { font-size: 1.1em; }
+    .markdown-content p { margin-bottom: 1em; line-height: 1.6; }
+    .markdown-content ul, .markdown-content ol { margin-left: 1.5em; margin-bottom: 1em; }
+    .markdown-content li { margin-bottom: 0.25em; }
+    .markdown-content code {
+      background: #2d3748;
+      padding: 0.2em 0.4em;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+    .markdown-content pre {
+      background: #1a202c;
+      padding: 1em;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin-bottom: 1em;
+    }
+    .markdown-content pre code {
+      background: none;
+      padding: 0;
+    }
+    .markdown-content blockquote {
+      border-left: 4px solid #4a5568;
+      padding-left: 1em;
+      margin-left: 0;
+      color: #a0aec0;
+    }
+    .markdown-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1em;
+    }
+    .markdown-content th, .markdown-content td {
+      border: 1px solid #4a5568;
+      padding: 0.5em;
+      text-align: left;
+    }
+    .markdown-content th {
+      background: #2d3748;
+    }
+    
+    /* Sidebar transition */
+    .sidebar {
+      transition: transform 0.3s ease;
+    }
+    .sidebar-hidden {
+      transform: translateX(-100%);
+    }
+    
+    /* Input focus */
+    .chat-input:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 h-screen overflow-hidden">
+  <div id="app" class="flex h-full">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar w-64 bg-gray-900 border-r border-gray-800 flex flex-col h-full flex-shrink-0">
+      <!-- Header Sidebar -->
+      <div class="p-4 border-b border-gray-800">
+        <button id="new-chat-btn" class="w-full flex items-center gap-3 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+          <span>Nouvelle conversation</span>
+        </button>
+      </div>
+      
+      <!-- Liste des conversations -->
+      <div id="conversations-list" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1">
+        <!-- Les conversations seront injectées ici -->
+      </div>
+      
+      <!-- Footer Sidebar -->
+      <div class="p-4 border-t border-gray-800 space-y-2">
+        <button id="settings-btn" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 rounded-lg transition-colors text-sm">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Paramètres</span>
+        </button>
+        <button id="clear-all-btn" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 rounded-lg transition-colors text-sm text-red-400">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Tout effacer</span>
+        </button>
+        <div class="pt-2 border-t border-gray-800 text-xs text-gray-500 text-center">
+          Ollama Chat v1.0
+        </div>
+      </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative">
+      <!-- Header Mobile -->
+      <div class="lg:hidden flex items-center gap-2 p-4 border-b border-gray-800 bg-gray-900">
+        <button id="sidebar-toggle" class="p-2 hover:bg-gray-800 rounded-lg">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <span class="font-semibold">Ollama Chat</span>
+      </div>
+      
+      <!-- Header Desktop -->
+      <div class="hidden lg:flex items-center justify-between px-6 py-4 border-b border-gray-800 bg-gray-900">
+        <div class="flex items-center gap-3">
+          <button id="sidebar-toggle-desktop" class="p-2 hover:bg-gray-800 rounded-lg">
+            <i data-lucide="panel-left" class="w-5 h-5"></i>
+          </button>
+          <h1 id="current-chat-title" class="font-semibold text-lg">Nouvelle conversation</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="connection-status" class="flex items-center gap-2 text-sm text-gray-400">
+            <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+            Connexion...
+          </span>
+          <button id="export-btn" class="p-2 hover:bg-gray-800 rounded-lg" title="Exporter la conversation">
+            <i data-lucide="download" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Zone de messages -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-6">
+        <!-- Message de bienvenue -->
+        <div id="welcome-message" class="flex flex-col items-center justify-center h-full text-center p-8">
+          <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mb-4">
+            <i data-lucide="bot" class="w-8 h-8"></i>
+          </div>
+          <h2 class="text-2xl font-bold mb-2">Bienvenue sur Ollama Chat</h2>
+          <p class="text-gray-400 max-w-md mb-6">
+            Une interface moderne pour discuter avec vos modèles Ollama locaux. 
+            Commencez une nouvelle conversation ou sélectionnez-en une existante.
+          </p>
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button class="suggestion-chip px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-full text-sm transition-colors">
+              Explique-moi la programmation
+            </button>
+            <button class="suggestion-chip px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-full text-sm transition-colors">
+              Résous ce problème de maths
+            </button>
+            <button class="suggestion-chip px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-full text-sm transition-colors">
+              Écris un poème
+            </button>
+          </div>
+        </div>
+        <!-- Les messages seront injectés ici -->
+      </div>
+      
+      <!-- Zone de saisie -->
+      <div class="border-t border-gray-800 bg-gray-900 p-4">
+        <div class="max-w-4xl mx-auto">
+          <!-- Indicateur de génération -->
+          <div id="typing-indicator" class="hidden mb-2 px-4">
+            <div class="flex items-center gap-2 text-sm text-gray-400">
+              <span>L'IA réfléchit</span>
+              <div class="flex gap-1">
+                <span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
+                <span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
+                <span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
+              </div>
+              <button id="stop-btn" class="ml-2 px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-xs transition-colors">
+                Arrêter
+              </button>
+            </div>
+          </div>
+          
+          <!-- Input container -->
+          <div class="relative flex items-end gap-2 bg-gray-800 rounded-2xl border border-gray-700 p-2">
+            <textarea 
+              id="chat-input" 
+              class="chat-input flex-1 bg-transparent border-0 resize-none max-h-32 p-3 text-sm"
+              placeholder="Envoyez un message..."
+              rows="1"
+            ></textarea>
+            <button id="send-btn" class="p-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors">
+              <i data-lucide="send" class="w-5 h-5"></i>
+            </button>
+          </div>
+          
+          <div class="text-center mt-2 text-xs text-gray-500">
+            Les réponses sont générées par Ollama localement
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Modal Paramètres -->
+  <div id="settings-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-gray-900 rounded-2xl w-full max-w-lg mx-4 border border-gray-800 max-h-[90vh] overflow-y-auto">
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xl font-semibold">Paramètres</h2>
+          <button id="close-settings" class="p-2 hover:bg-gray-800 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        
+        <div class="space-y-6">
+          <!-- Modèle -->
+          <div>
+            <label class="block text-sm font-medium mb-2">Modèle par défaut</label>
+            <select id="setting-model" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="llama3">llama3</option>
+              <option value="mistral">mistral</option>
+              <option value="codellama">codellama</option>
+              <option value="gemma">gemma</option>
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Le modèle doit être installé dans Ollama</p>
+          </div>
+          
+          <!-- Température -->
+          <div>
+            <label class="block text-sm font-medium mb-2">Température: <span id="temp-value">0.7</span></label>
+            <input type="range" id="setting-temperature" min="0" max="2" step="0.1" value="0.7" class="w-full">
+            <p class="text-xs text-gray-500 mt-1">Plus la température est élevée, plus les réponses sont créatives</p>
+          </div>
+          
+          <!-- Max Tokens -->
+          <div>
+            <label class="block text-sm font-medium mb-2">Tokens maximum</label>
+            <input type="number" id="setting-max-tokens" min="100" max="8192" value="2048" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm">
+          </div>
+          
+          <!-- System Prompt -->
+          <div>
+            <label class="block text-sm font-medium mb-2">System Prompt</label>
+            <textarea id="setting-system-prompt" rows="3" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm resize-none" placeholder="Instructions système pour l'IA..."></textarea>
+          </div>
+        </div>
+        
+        <div class="flex gap-3 mt-6 pt-6 border-t border-gray-800">
+          <button id="reset-settings" class="px-4 py-2 text-sm hover:bg-gray-800 rounded-lg transition-colors">
+            Réinitialiser
+          </button>
+          <button id="save-settings" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-sm transition-colors">
+            Enregistrer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Overlay mobile -->
+  <div id="mobile-overlay" class="fixed inset-0 bg-black/50 hidden lg:hidden z-40"></div>
+  
+  <script src="app.js"></script>
+</body>
+</html>

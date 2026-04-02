@@ -1,0 +1,204 @@
+/**
+ * Styles supplémentaires pour Ollama Chat
+ * Styles spécifiques non couverts par Tailwind
+ */
+
+/* Animation fade-in pour les toasts */
+@keyframes fadeInToast {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeInToast 0.3s ease-out;
+}
+
+/* Personnalisation du select */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%239CA3AF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+/* Focus states améliorés */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+/* Transitions globales */
+button,
+a,
+input,
+select,
+textarea {
+  transition: all 0.2s ease;
+}
+
+/* Style des liens dans le markdown */
+.markdown-content a {
+  color: #6366f1;
+  text-decoration: underline;
+}
+
+.markdown-content a:hover {
+  color: #818cf8;
+}
+
+/* Style des images dans le markdown */
+.markdown-content img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 1em 0;
+}
+
+/* Style des listes dans le markdown */
+.markdown-content ul {
+  list-style-type: disc;
+}
+
+.markdown-content ol {
+  list-style-type: decimal;
+}
+
+/* Style du code inline */
+.markdown-content code {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+/* Style des blocs de code */
+.markdown-content pre {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+/* Hover sur les messages */
+#chat-messages > div:hover {
+  background-color: rgba(31, 41, 55, 0.5);
+}
+
+/* Style des boutons de la conversation list */
+#conversations-list button {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+#conversations-list > div:hover button {
+  opacity: 1;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 1024px) {
+  #sidebar {
+    position: fixed;
+    z-index: 50;
+    height: 100vh;
+  }
+  
+  #sidebar.sidebar-hidden {
+    transform: translateX(-100%);
+  }
+  
+  #sidebar:not(.sidebar-hidden) + main {
+    margin-left: 0;
+  }
+}
+
+/* Animation pour le bouton send */
+#send-btn:not(:disabled):hover {
+  transform: scale(1.05);
+}
+
+#send-btn:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+/* Style du range input */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #374151;
+  border-radius: 3px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #6366f1;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  background: #818cf8;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: #6366f1;
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+/* Scrollbar pour textarea */
+textarea::-webkit-scrollbar {
+  width: 6px;
+}
+
+textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+textarea::-webkit-scrollbar-thumb {
+  background: #4a5568;
+  border-radius: 3px;
+}
+
+/* Focus ring pour la zone de saisie */
+#chat-input:focus {
+  box-shadow: none;
+}
+
+/* Loading spinner pour les actions */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-spinner {
+  animation: spin 1s linear infinite;
+}
+
+/* Tooltip style */
+[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: #1f2937;
+  color: white;
+  font-size: 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 100;
+}
